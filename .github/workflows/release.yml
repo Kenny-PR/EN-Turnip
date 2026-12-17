@@ -97,7 +97,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y flex bison pkg-config glslang-tools spirv-tools
           python -m pip install --upgrade pip
-          python -m pip install "meson>=1.5" mako pyyaml ninja
+          python -m pip install "meson>=1.5" mako pyyaml ninja packaging
       - name: Locate Android NDK
         run: |
           if [ -z "${ANDROID_NDK_HOME:-}" ]; then
