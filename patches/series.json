@@ -1,0 +1,219 @@
+[
+  {
+    "file": "scripts/gralloc_ubwc_detect.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Detect UBWC gralloc buffers without the legacy gmsm header newer Qualcomm gralloc no longer writes"
+  },
+  {
+    "file": "scripts/fix_a8xx_dev_info.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Per-GPU disable_gmem property with a sysmem fallback for parts with broken GMEM"
+  },
+  {
+    "file": "scripts/apply_a8xx_gpus.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "A810 / A829 / A845 / A850 KGSL chip IDs, A810 / A829 disable_gmem, plus the A825 entry"
+  },
+  {
+    "file": "scripts/apply_a8xx_cat4_rpt.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "No category-4 repeat on A845 / A850, whose repeated SFU results otherwise turn DXVK and Unity 2D output grayscale (by misakayuuki)"
+  },
+  {
+    "file": "scripts/apply_a850_tex_query_half.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "getsize / getinfo / getlod with a 16-bit destination on A850, as the proprietary driver emits them; the 32-bit forms return garbage there and break textureSize, texelFetch and textureQueryLod"
+  },
+  {
+    "file": "scripts/apply_a850_mova_delay.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Six delay slots instead of three between an ALU result and the mova that loads it into an address register on A850; with three the address register can be loaded with a wrong value, which broke register-indexed array access in loops"
+  },
+  {
+    "file": "scripts/apply_a850_dpacc_delay.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Six delay slots instead of three after dp2acc / dp4acc on A850; with three the integer dot product result was read before it was ready about one time in fifty"
+  },
+  {
+    "file": "scripts/apply_a850_cs_linear_subgroups.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Dispatch compute work items in linear order on A850 when the shader uses ballots, elect, shuffles or scans; in tiled order the fiber order did not match the subgroup invocation IDs, so subgroupElect and subgroupBallot disagreed with gl_SubgroupInvocationID"
+  },
+  {
+    "file": "scripts/apply_a850_single_sample_interp.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "interpolateAtSample at one rasterization sample interpolates at the pixel centre on A850 without reading a sample position, which corrupted the result there"
+  },
+  {
+    "file": "scripts/apply_a7xx_gen1_quirks.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Disable early preamble and scalar predicates on A720 / A725 / A730"
+  },
+  {
+    "file": "scripts/add_aimapper_gralloc.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "IMapper5 stable-C gralloc backend loaded as an SP-HAL (by Leb-Sun)"
+  },
+  {
+    "file": "scripts/add_ubwc_swapchain_usage.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Request UBWC-compressed swapchain buffers through the AHB usage answer (by Leb-Sun)"
+  },
+  {
+    "file": "scripts/a8xx_resolve_cr_cntl.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "A8XX preamble sets RB_RESOLVE_CR_CNTL to 1 as the proprietary driver does (Vauzi-17/710)"
+  },
+  {
+    "file": "scripts/a8xx_sp_hysteresis.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "A8XX preamble sets the VS and PS shader-processor hysteresis the proprietary driver uses (Vauzi-17/710)"
+  },
+  {
+    "file": "scripts/a8xx_lrz_color_mask.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "A8XX blend state emits GRAS_LRZ_COLOR_COMP_MASK from the per-MRT write masks (Vauzi-17/710)"
+  },
+  {
+    "file": "scripts/autotune_bandwidth.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "GMEM autotuner bandwidth multiplier 11 -> 10"
+  },
+  {
+    "file": "scripts/android_ndk_compat.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Android stub and warning adjustments for the NDK clang cross build"
+  },
+  {
+    "file": "lrz/0001-tu-a8xx-lrz-reset-cntl-after-flush.patch",
+    "targets": [
+      "android"
+    ],
+    "summary": "Reset the LRZ controls after the end-of-pass LRZ flush on A8XX, as freedreno does, so a large fast-cleared LRZ buffer no longer hangs the GPU"
+  },
+  {
+    "file": "nir/0001-nir-lower-explicit-io-keep-32bit-offset-wrap.patch",
+    "targets": [
+      "android"
+    ],
+    "summary": "Keep the 32-bit wrap of SSBO byte offsets when NIR pre-shifts array strides, so vkd3d-proton's UE5 Nanite hardware-raster cluster stores are no longer dropped (by K11MCH1)"
+  },
+  {
+    "file": "tu/0001-tu-flush-before-suspended-render-pass-chain.patch",
+    "targets": [
+      "android"
+    ],
+    "summary": "Emit the pending cache flushes where a suspended dynamic render pass chain starts, so indirect draws in vkd3d-proton render passes split across command buffers no longer read their arguments before the compute pass writes them (UE5 Nanite and virtual shadow maps, by K11MCH1)"
+  },
+  {
+    "file": "scripts/linux_gralloc_exports.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Back exported compressed and linear colour images with display buffers from the Emu Native compositor when its allocator socket is present, so their frames can go on a display layer without a copy, except inside the compositor itself"
+  },
+  {
+    "file": "scripts/tu_serialized_retained_nir.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Header half of the serialized retained NIR change below, written against either stage count (the Linux mesh shader patch widens it)"
+  },
+  {
+    "file": "tu/0002-tu-keep-retained-lto-nir-serialized.patch",
+    "targets": [
+      "android"
+    ],
+    "summary": "Keep the NIR that pipeline libraries retain for link-time optimization serialized, so Counter-Strike 2's pipeline pre-warm no longer exhausts Android's memory mapping limit and crashes in vkCreateGraphicsPipelines"
+  },
+  {
+    "file": "tu/0003-tu-release-oversized-cs-bos-on-reset.patch",
+    "targets": [
+      "android"
+    ],
+    "summary": "Release a command stream's kept BO on reset when it is far larger than what was recorded, so command buffers an app recycles stop growing toward the largest stream they ever held (Counter-Strike 2 gained about 150 MiB a minute)"
+  },
+  {
+    "file": "tu/0004-tu-map-pipeline-layout-sets-to-hardware-slots.patch",
+    "targets": [
+      "android"
+    ],
+    "summary": "Map pipeline layout sets onto hardware descriptor slots and give sets without bindings none, so layouts with more sets than slots whose extra sets are empty work instead of corrupting memory and hanging in vkCreatePipelineLayout, and layouts that still need too many slots fail cleanly"
+  },
+  {
+    "file": "scripts/apply_a850_draw_params.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Base vertex, base instance and draw index on A850 from vertex-shader input registers, as the proprietary driver does (register 0xa00a with VFD_CNTL_6 bit 1, DST_OFF 0, direct draws that read them as one-draw CP_DRAW_INDIRECT_MULTI, multi-draws with opcodes 0x9 / 0xa); the microcode does not write the driver-param constants, so gl_BaseVertex / gl_BaseInstance / gl_DrawID (and the SV_VertexID / SV_InstanceID that DXVK and VKD3D derive from them) were wrong, without the per-draw copies and cache invalidate of the previous indirect-only workaround (by The412Banner)"
+  },
+  {
+    "file": "tu/0005-tu-a8xx-a2-alpha-precision.patch",
+    "targets": [
+      "android"
+    ],
+    "summary": "Rescale the 2-bit alpha of A2B10G10R10 textures that A8xx under KGSL samples as thirds instead of exact 0, 1/3, 2/3, 1 steps, so alpha tests and alpha-derived masks match on every API, not only DXVK and VKD3D (Mesa MR 45973)"
+  },
+  {
+    "file": "tu/0006-tu-expose-device-local-only-memory-type.patch",
+    "targets": [
+      "android"
+    ],
+    "summary": "Expose the DEVICE_LOCAL-only memory type to native Vulkan applications by default and keep it off for API translation layers, so allocators that refuse HOST_VISIBLE types for device-local images find a type instead of failing and leaking on every retry; the one per-application rule that enabled it is removed as redundant"
+  },
+  {
+    "file": "scripts/apply_a830_indexed_draw_split.py",
+    "targets": [
+      "android"
+    ],
+    "summary": "Adreno 830 / 831: split long indexed triangle-list draws into 6144-index chunks for Cyberpunk 2077 only, which otherwise hangs the GPU (Mesa issue #17166, by Artem Peshkov); does nothing once Mesa has its own version"
+  },
+  {
+    "file": "tu/0007-tu-ext-descriptor-heap.patch",
+    "targets": [
+      "android"
+    ],
+    "summary": "VK_EXT_descriptor_heap and VK_KHR_shader_untyped_pointers behind TU_EXPERIMENTAL=descriptor_heap, plus 64-byte storage buffer descriptors for vkd3d-proton (Mesa MR 45146 by Connor Abbott)"
+  },
+  {
+    "file": "tu/0008-tu-64byte-ssbo-only-with-descriptor-heap.patch",
+    "targets": [
+      "android"
+    ],
+    "summary": "Use 64-byte SSBO descriptors only when TU_EXPERIMENTAL=descriptor_heap is set, so the classic descriptor path is unchanged"
+  }
+]
