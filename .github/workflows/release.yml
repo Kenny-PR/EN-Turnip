@@ -1,0 +1,160 @@
+name: EN-Turnip release
+
+on:
+  schedule:
+    - cron: "0 12 * * 3"
+  workflow_dispatch:
+    inputs:
+      hotfix:
+        description: "Patch bump instead of minor bump"
+        type: boolean
+        default: false
+      prerelease:
+        description: "Mark the release as a prerelease"
+        type: boolean
+        default: false
+      publish:
+        description: "Publish a GitHub release (off builds and packages only)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: en-turnip-release
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.prepare.outputs.version }}
+      tag: ${{ steps.prepare.outputs.tag }}
+      emu_tag: ${{ steps.prepare.outputs.emu_tag }}
+      changed: ${{ steps.prepare.outputs.changed }}
+      reason: ${{ steps.prepare.outputs.reason }}
+      mesa_commit: ${{ steps.prepare.outputs.mesa_commit }}
+      mesa_version: ${{ steps.prepare.outputs.mesa_version }}
+      should_build: ${{ steps.prepare.outputs.should_build }}
+      should_publish: ${{ steps.prepare.outputs.should_publish }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Determine version and whether Turnip changed
+        id: prepare
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HOTFIX: ${{ inputs.hotfix || false }}
+          PUBLISH: ${{ inputs.publish || false }}
+        run: |
+          mesa_commit="$(bash scripts/fetch_mesa.sh mesa)"
+          mesa_version="$(tr -d '[:space:]' < mesa/VERSION)"
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > releases.json
+          python scripts/release_version.py "$HOTFIX" < releases.json >> "$GITHUB_OUTPUT"
+          changed_output="$(python scripts/turnip_changed.py --releases releases.json --mesa-commit "$mesa_commit" --recipe "$GITHUB_SHA")"
+          printf '%s\n' "$changed_output" >> "$GITHUB_OUTPUT"
+          case "$changed_output" in
+            *"changed=true"*) changed=true ;;
+            *) changed=false ;;
+          esac
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            should_build="$changed"
+            should_publish="$changed"
+          else
+            should_build=true
+            should_publish="$PUBLISH"
+          fi
+          {
+            echo "mesa_commit=$mesa_commit"
+            echo "mesa_version=$mesa_version"
+            echo "should_build=$should_build"
+            echo "should_publish=$should_publish"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "Mesa $mesa_version ($mesa_commit)"
+            echo "$changed_output"
+            echo "should_build=$should_build should_publish=$should_publish"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  build:
+    needs: prepare
+    if: needs.prepare.outputs.should_build == 'true'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      MESA_COMMIT: ${{ needs.prepare.outputs.mesa_commit }}
+      MESA_VERSION: ${{ needs.prepare.outputs.mesa_version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flex bison pkg-config
+          python -m pip install --upgrade pip
+          python -m pip install "meson>=1.5" mako pyyaml ninja
+      - name: Locate Android NDK
+        run: |
+          if [ -z "${ANDROID_NDK_HOME:-}" ]; then
+            ANDROID_NDK_HOME="$(ls -d "${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}"/ndk/* | sort -V | tail -n 1)"
+            echo "ANDROID_NDK_HOME=$ANDROID_NDK_HOME" >> "$GITHUB_ENV"
+          fi
+          echo "Using NDK: ${ANDROID_NDK_HOME:-$ANDROID_NDK_HOME}"
+      - name: Fetch Mesa at the prepared commit
+        run: |
+          bash scripts/fetch_mesa.sh mesa
+          if [ "$(git -C mesa rev-parse HEAD)" != "$MESA_COMMIT" ]; then
+            git -C mesa fetch --depth=1 origin "$MESA_COMMIT"
+            git -C mesa checkout --detach FETCH_HEAD
+          fi
+          test "$(git -C mesa rev-parse HEAD)" = "$MESA_COMMIT"
+      - name: Apply Android patches
+        run: python scripts/apply_patches.py android mesa
+      - name: Build Turnip for Android
+        run: bash scripts/build_android.sh mesa
+      - name: Package release assets
+        run: |
+          python scripts/package_bundle.py --version "$VERSION" --mesa-commit "$MESA_COMMIT" --mesa-version "$MESA_VERSION" --out dist --mesa-src mesa --recipe "$GITHUB_SHA"
+          ls -lh dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EN-Turnip-v${{ needs.prepare.outputs.version }}
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    needs: [prepare, build]
+    if: needs.prepare.outputs.should_publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      MESA_COMMIT: ${{ needs.prepare.outputs.mesa_commit }}
+      MESA_VERSION: ${{ needs.prepare.outputs.mesa_version }}
+      PRERELEASE: ${{ inputs.prerelease || false }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: actions/download-artifact@v4
+        with:
+          name: EN-Turnip-v${{ needs.prepare.outputs.version }}
+          path: dist
+      - name: Create GitHub release
+        run: |
+          gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/releases?per_page=100" > releases.json
+          python scripts/release_notes.py --version "$VERSION" --mesa-commit "$MESA_COMMIT" --mesa-version "$MESA_VERSION" --releases releases.json --repo "$GITHUB_REPOSITORY" --recipe "$GITHUB_SHA" > release-notes.md
+          args=()
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          gh release create "$TAG" dist/* --title "EN-Turnip v$VERSION" --notes-file release-notes.md --target "$GITHUB_SHA" "${args[@]}"
