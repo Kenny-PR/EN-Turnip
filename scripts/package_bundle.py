@@ -72,7 +72,7 @@ def adrenotools_meta(name, description, driver_version, api):
 
 
 def emu_meta(version, mesa_version, mesa_commit, api):
-    return adrenotools_meta(f'EN-Turnip-Emu v{version}', f'EN-Turnip for Android emulators, Mesa {mesa_version} ({mesa_commit[:10]})',
+    return adrenotools_meta(f'EN-Turnip-Emu-no-lrz v{version}', f'EN-Turnip bisect without LRZ patches for Android emulators, Mesa {mesa_version} ({mesa_commit[:10]})',
                             version, api)
 
 
