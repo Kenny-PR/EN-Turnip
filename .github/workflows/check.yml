@@ -1,0 +1,28 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Fetch Mesa main
+        run: bash scripts/fetch_mesa.sh mesa
+      - name: Apply Android patches
+        run: python scripts/apply_patches.py android mesa
