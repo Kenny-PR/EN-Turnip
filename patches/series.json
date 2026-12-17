@@ -98,13 +98,6 @@
     "summary": "A8XX preamble sets the VS and PS shader-processor hysteresis the proprietary driver uses (Vauzi-17/710)"
   },
   {
-    "file": "scripts/a8xx_lrz_color_mask.py",
-    "targets": [
-      "android"
-    ],
-    "summary": "A8XX blend state emits GRAS_LRZ_COLOR_COMP_MASK from the per-MRT write masks (Vauzi-17/710)"
-  },
-  {
     "file": "scripts/autotune_bandwidth.py",
     "targets": [
       "android"
@@ -117,13 +110,6 @@
       "android"
     ],
     "summary": "Android stub and warning adjustments for the NDK clang cross build"
-  },
-  {
-    "file": "lrz/0001-tu-a8xx-lrz-reset-cntl-after-flush.patch",
-    "targets": [
-      "android"
-    ],
-    "summary": "Reset the LRZ controls after the end-of-pass LRZ flush on A8XX, as freedreno does, so a large fast-cleared LRZ buffer no longer hangs the GPU"
   },
   {
     "file": "nir/0001-nir-lower-explicit-io-keep-32bit-offset-wrap.patch",
