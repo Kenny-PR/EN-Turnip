@@ -119,7 +119,7 @@ jobs:
         run: bash scripts/build_android.sh mesa
       - name: Package release assets
         run: |
-          python scripts/package_bundle.py --version "$VERSION" --mesa-commit "$MESA_COMMIT" --mesa-version "$MESA_VERSION" --out dist --mesa-src mesa --recipe "$GITHUB_SHA"
+          python scripts/package_bundle.py --version "$VERSION" --mesa-commit "$MESA_COMMIT" --mesa-version "$MESA_VERSION" --out out --dist dist --mesa-src mesa --recipe "$GITHUB_SHA"
           ls -lh dist
       - uses: actions/upload-artifact@v4
         with:
